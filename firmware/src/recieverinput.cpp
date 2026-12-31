@@ -1,6 +1,5 @@
-
 #include "recieverinput.h"
-#include "config.h"
+#include "can.h"
 #include "stm32f3xx_hal.h"
 #include <stdint.h>
 
