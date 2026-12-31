@@ -1,6 +1,7 @@
 #include "can.h"
 #include <string.h>
 #include <cmath>
+#include "steering.h"
 
 // variables ------------------------------------
 static CAN_HandleTypeDef hcan;
@@ -38,6 +39,8 @@ extern "C" void HAL_CAN_MspInit(CAN_HandleTypeDef* handle) {
 
 HAL_StatusTypeDef canInit(void) {
     canReady = false;
+    canResetComm();
+    
 
     hcan.Instance = CAN;
     hcan.Init.Prescaler = 4; // t = 125ns = 4 / 32MHz = 125,  N = 16, baud = 500kbps = 1 / (t*N)
@@ -157,7 +160,7 @@ void canHandleMessage(uint32_t id, const uint8_t* data, uint8_t length)
         memcpy(lastAngleData,data,length);
         lastAngleLength = length;
         lastAngleTime = HAL_GetTick();
-        angleRecieved = true;
+        angleReceived = true;
     }
 
 
@@ -170,7 +173,7 @@ void canHandleMessage(uint32_t id, const uint8_t* data, uint8_t length)
         memcpy(lastSpeedData,data,length);
         lastSpeedLength = length;
         lastSpeedTime = HAL_GetTick();
-        speedRecieved = true;
+        speedReceived = true;
 
     }
 
@@ -194,14 +197,14 @@ void canHandleMessage(uint32_t id, const uint8_t* data, uint8_t length)
 
     }
 
- void canActiveCheck(void) 
+ bool canActiveCheck(void) 
     {
-    if (!angleRecieved || !speedRecieved) return false;
+    if (!angleReceived || !speedReceived) return false;
 
     uint32_t now = HAL_GetTick();
 
     uint32_t angleTimeDuration = now - lastAngleTime;
-    uint32_t speedTimeDuration = now - lastAngleTime;
+    uint32_t speedTimeDuration = now - lastSpeedTime;
 
 
     if (angleTimeDuration > CAN_TIMEOUT_MS || speedTimeDuration > CAN_TIMEOUT_MS ) return false;
@@ -215,7 +218,7 @@ void canResetComm(void)
     lastAngleTime = 0U;
     lastSpeedTime = 0U;
     angleReceived = false;
-    speedRecieved = false;
+    speedReceived = false;
 }
 
 

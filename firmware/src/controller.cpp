@@ -8,13 +8,17 @@ static SafetyState currentState = SafetyState::DISABLED;
 static uint16_t requestedSteering = PWM_NEUTRAL;
 static uint16_t requestedThrottle = PWM_NEUTRAL;
 
-void controllerInit(void) {
+void controllerInit(void) { 
     currentState = SafetyState::DISABLED;
-    requestedSteering = PWM_NEUTRAL;
-    requestedThrottle = PWM_NEUTRAL;
+     requestedSteering = PWM_NEUTRAL;
+     requestedThrottle = PWM_NEUTRAL;
 }
 
-void controllerProcessRC( const ControlPacket* packet, bool receiverConnected, bool communicationHealthy) {
+void controllerProcessRC( 
+    const ControlPacket* packet, 
+    bool receiverConnected, 
+    bool communicationHealthy)
+    {
     currentState = safetyEvaluate( packet, receiverConnected, communicationHealthy);
 
     if (currentState != SafetyState::READY) {
@@ -33,10 +37,8 @@ void controllerUpdate(void) {
     ControlPacket packet{};
 
     recieverUpdatePacket(&packet);
-
-    bool receiverConnected = recieverIsConnected() != 0;
     
-    bool communicationHealthy = receiverConnected;
+    bool communicationHealthy = canActiveCheck();
 
     controllerProcessRC(
         &packet,
