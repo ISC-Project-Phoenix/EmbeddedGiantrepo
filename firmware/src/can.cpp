@@ -1,4 +1,4 @@
-#include "can.h"
+#include "can-and-configs.h"
 #include <string.h>
 
 static CAN_HandleTypeDef hcan;
@@ -15,7 +15,7 @@ static uint8_t lastEncoderLength = 0;
 extern "C" void HAL_CAN_MspInit(CAN_HandleTypeDef* handle) {
     if (handle == nullptr || handle->Instance != CAN) {
         return;
-    }// guard to make sure it runs only with can 
+    }
 
     __HAL_RCC_CAN1_CLK_ENABLE();
     __HAL_RCC_GPIOA_CLK_ENABLE();
@@ -153,8 +153,7 @@ void canProcessReceived(void) {
     }
 }
 
-void canHandleMessage(
-    uint32_t id,
+void canHandleMessage(uint32_t id, 
     const uint8_t* data,
     uint8_t length
 ) {
