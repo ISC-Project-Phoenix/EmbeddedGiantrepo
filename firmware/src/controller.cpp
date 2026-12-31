@@ -38,19 +38,14 @@ void controllerUpdate(void) {
 
     recieverUpdatePacket(&packet);
     
+    bool receiverConnected = recieverIsConnected() != 0;
     bool communicationHealthy = canActiveCheck();
 
-    controllerProcessRC(
-        &packet,
-        receiverConnected,
-        communicationHealthy
-    );
+    controllerProcessRC( &packet, receiverConnected, communicationHealthy);
 }
 
-SafetyState controllerGetState(void) {
-    return currentState;
-}
+SafetyState controllerGetState(void)return currentState;
 
-bool controllerCanDrive(void) {
-    return safetyCanDrive(currentState);
-}
+
+bool controllerCanDrive(void) return safetyCanDrive(currentState);
+
