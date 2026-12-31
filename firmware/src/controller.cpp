@@ -1,6 +1,5 @@
-
 #include "controller.h"
-#include "config.h"
+#include "can.h"
 #include "recieverinput.h"
 #include "safety.h"
 

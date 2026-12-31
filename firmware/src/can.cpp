@@ -1,6 +1,8 @@
-#include "can-and-configs.h"
+#include "can.h"
 #include <string.h>
+#include <cmath>
 
+// variables ------------------------------------
 static CAN_HandleTypeDef hcan;
 static bool canReady = false;
 
@@ -11,13 +13,16 @@ static uint8_t lastEncoderData[8] = {};
 static uint8_t lastAngleLength = 0;
 static uint8_t lastSpeedLength = 0;
 static uint8_t lastEncoderLength = 0;
+static uint32_t lastAngleTime = 0U;
+static uint32_t lastSpeedTime = 0U;
+
+static bool angleReceived = false;
+static bool speedReceived = false;
+//--------------------------------------------
 
 extern "C" void HAL_CAN_MspInit(CAN_HandleTypeDef* handle) {
-    if (handle == nullptr || handle->Instance != CAN) {
-        return;
-    }
-
-    __HAL_RCC_CAN1_CLK_ENABLE();
+    if (handle == nullptr || handle->Instance != CAN) return;
+     __HAL_RCC_CAN1_CLK_ENABLE();
     __HAL_RCC_GPIOA_CLK_ENABLE();
 
     GPIO_InitTypeDef gpio = {};
@@ -114,63 +119,105 @@ HAL_StatusTypeDef canSend( uint32_t id, const uint8_t* data,  uint8_t length) {
     );
 }
 
-void canProcessReceived(void) {
-    if (!canReady) {
-        return;
-    }
 
+void canProcessReceived(void) {
+    if (!canReady) return;
+    
     uint8_t processed = 0;
 
-    while (HAL_CAN_GetRxFifoFillLevel(
-        &hcan, CAN_RX_FIFO0
-    ) > 0 && processed < 8) {
+    while (HAL_CAN_GetRxFifoFillLevel(&hcan, CAN_RX_FIFO0) > 0 && processed < 8) {
 
         CAN_RxHeaderTypeDef rxHeader = {};
         uint8_t data[8] = {};
 
-        if (HAL_CAN_GetRxMessage(
-            &hcan,
-            CAN_RX_FIFO0,
-            &rxHeader,
-            data
-        ) != HAL_OK) {
-            break;
-        }
-
+        if (HAL_CAN_GetRxMessage(&hcan, CAN_RX_FIFO0, &rxHeader, data ) != HAL_OK) break;
+        
         processed++;
 
-        if (rxHeader.IDE != CAN_ID_STD ||
-            rxHeader.RTR != CAN_RTR_DATA ||
-            rxHeader.DLC > 8) {
-            continue;
-        }
+        if (rxHeader.IDE != CAN_ID_STD || rxHeader.RTR != CAN_RTR_DATA ||rxHeader.DLC > 8) 
+         continue;
+        
 
-        canHandleMessage(
-            rxHeader.StdId,
-            data,
-            (uint8_t)rxHeader.DLC
-        );
+        canHandleMessage( rxHeader.StdId, data, (uint8_t)rxHeader.DLC);
     }
 }
 
-void canHandleMessage(uint32_t id, 
-    const uint8_t* data,
-    uint8_t length
-) {
-    if (data == nullptr || length > 8) {
-        return;
-    }
+void canHandleMessage(uint32_t id, const uint8_t* data, uint8_t length)
+{
+    if (data == nullptr || length > 8) return;
 
     if (id == CAN_SET_ANGLE) {
-        memcpy(lastAngleData, data, length);
+        if (length != 4U) return;
+        float angle;
+        memcpy(&angle,data,sizeof(angle));
+        
+        if (!std::isfinite(angle))return;
+        if (angle < -MAX_STEERING_ANGLE || angle > MAX_STEERING_ANGLE) return;
+       
+        memcpy(lastAngleData,data,length);
         lastAngleLength = length;
+        lastAngleTime = HAL_GetTick();
+        angleRecieved = true;
     }
+
+
     else if (id == CAN_SET_SPEED) {
-        memcpy(lastSpeedData, data, length);
+         if (length != 1U) return;
+        uint8_t speedPercent = data[0];
+        if (speedPercent > 100U) return;
+
+        
+        memcpy(lastSpeedData,data,length);
         lastSpeedLength = length;
+        lastSpeedTime = HAL_GetTick();
+        speedRecieved = true;
+
     }
+
+
     else if (id == CAN_ENCODER) {
+        if (length != 6 ) return;
+        
+        uint16_t count;
+        float velocity;
+
+        memcpy(&count, data, sizeof(count));
+        memcpy(&velocity, data+2, sizeof(velocity));
+
+        if (!std::isfinite(velocity)) return;
+
         memcpy(lastEncoderData, data, length);
         lastEncoderLength = length;
     }
+
+
+
+    }
+
+ void canActiveCheck(void) 
+    {
+    if (!angleRecieved || !speedRecieved) return false;
+
+    uint32_t now = HAL_GetTick();
+
+    uint32_t angleTimeDuration = now - lastAngleTime;
+    uint32_t speedTimeDuration = now - lastAngleTime;
+
+
+    if (angleTimeDuration > CAN_TIMEOUT_MS || speedTimeDuration > CAN_TIMEOUT_MS ) return false;
+
+    return true;
+
+    }
+
+void canResetComm(void) 
+{
+    lastAngleTime = 0U;
+    lastSpeedTime = 0U;
+    angleReceived = false;
+    speedRecieved = false;
 }
+
+
+
+

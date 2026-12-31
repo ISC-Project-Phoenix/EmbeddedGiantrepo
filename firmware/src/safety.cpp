@@ -1,5 +1,5 @@
 #include "safety.h"
-#include "config.h"
+#include "can.h"
 
 
 static bool validPWM(uint16_t value) {
