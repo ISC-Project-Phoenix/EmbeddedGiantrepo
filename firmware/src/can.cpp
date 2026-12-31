@@ -40,7 +40,7 @@ extern "C" void HAL_CAN_MspInit(CAN_HandleTypeDef* handle) {
 HAL_StatusTypeDef canInit(void) {
     canReady = false;
     canResetComm();
-    
+
 
     hcan.Instance = CAN;
     hcan.Init.Prescaler = 4; // t = 125ns = 4 / 32MHz = 125,  N = 16, baud = 500kbps = 1 / (t*N)
@@ -86,7 +86,7 @@ HAL_StatusTypeDef canInit(void) {
 }
 
 HAL_StatusTypeDef canSend( uint32_t id, const uint8_t* data,  uint8_t length) {
-    if (!canReady || length > 8 || id > 0x7FF) {
+    if (!canReady || length > 8 || id > 0x1FFFFFFFU) {
         return HAL_ERROR;
     }
 
@@ -100,8 +100,8 @@ HAL_StatusTypeDef canSend( uint32_t id, const uint8_t* data,  uint8_t length) {
 
     CAN_TxHeaderTypeDef txHeader = {};
 
-    txHeader.StdId = id;
-    txHeader.IDE = CAN_ID_STD;
+    txHeader.ExtId = id;
+    txHeader.IDE = CAN_ID_EXT;
     txHeader.RTR = CAN_RTR_DATA;
     txHeader.DLC = length;
     txHeader.TransmitGlobalTime = DISABLE;
@@ -137,11 +137,10 @@ void canProcessReceived(void) {
         
         processed++;
 
-        if (rxHeader.IDE != CAN_ID_STD || rxHeader.RTR != CAN_RTR_DATA ||rxHeader.DLC > 8) 
-         continue;
-        
+        if (rxHeader.IDE != CAN_ID_EXT ||rxHeader.RTR != CAN_RTR_DATA || rxHeader.DLC > 8)
+        continue;
 
-        canHandleMessage( rxHeader.StdId, data, (uint8_t)rxHeader.DLC);
+        canHandleMessage( rxHeader.ExtId, data, (uint8_t)rxHeader.DLC);
     }
 }
 
