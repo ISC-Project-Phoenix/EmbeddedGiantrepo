@@ -44,8 +44,12 @@ void controllerUpdate(void) {
     controllerProcessRC( &packet, receiverConnected, communicationHealthy);
 }
 
-SafetyState controllerGetState(void)return currentState;
+SafetyState controllerGetState(void)
+{
+    return currentState;
+}
 
-
-bool controllerCanDrive(void) return safetyCanDrive(currentState);
-
+bool controllerCanDrive(void)
+{
+    return safetyCanDrive(currentState);
+}
